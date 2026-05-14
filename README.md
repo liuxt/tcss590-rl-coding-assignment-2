@@ -61,3 +61,5 @@ python main.py --task actor_critic --test --render
 ## Colab
 
 A Colab notebook is included as `TCSS590_SP26_HW2.ipynb`. The notebook mirrors the starter-code structure and is intended for students who prefer to run the assignment in Google Colab.
+
+For Colab, use the notebook setup cell instead of the local `environment.yml`. The notebook installs the current `gymnasium[mujoco]` stack and runs a smoke test that imports MuJoCo and steps `InvertedPendulum-v4`. Do not install the old MuJoCo-py or robotics extras in Colab; they can force a source build of MuJoCo and fail with `python setup.py bdist_wheel`.

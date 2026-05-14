@@ -1,4 +1,4 @@
-import gym
+import gymnasium as gym
 import numpy as np
 import time
 import matplotlib.pyplot as plt
@@ -17,6 +17,29 @@ torch.manual_seed(0)
 random.seed(0)
 np.random.seed(0)
 
+class OldGymAPI:
+    # Gymnasium reset/step return newer tuples; the starter helpers expect gym<0.26.
+    def __init__(self, env):
+        self._env = env
+        self.observation_space = env.observation_space
+        self.action_space = env.action_space
+        self.spec = env.spec
+
+    def reset(self, **kwargs):
+        obs, _info = self._env.reset(**kwargs)
+        return obs
+
+    def step(self, action):
+        obs, reward, terminated, truncated, info = self._env.step(action)
+        return obs, reward, bool(terminated or truncated), info
+
+    def render(self, *args, **kwargs):
+        return self._env.render(*args, **kwargs)
+
+    def close(self):
+        return self._env.close()
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--task', type=str, default='policy_gradient', help='choose task')
@@ -24,11 +47,7 @@ if __name__ == '__main__':
     parser.add_argument('--render',  action='store_true', default=False)
     parser.add_argument('--double_q', action='store_true', default=False)
     args = parser.parse_args()
-    if args.render:
-        import os
-        os.environ["LD_PRELOAD"] = "/usr/lib/x86_64-linux-gnu/libGLEW.so"
-
-    env = gym.make("InvertedPendulum-v2")
+    env = OldGymAPI(gym.make("InvertedPendulum-v4"))
 
     if args.task == 'policy_gradient':
         # Define policy and value function

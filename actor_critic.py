@@ -7,9 +7,8 @@ import collections
 import math
 import time
 from typing import Any, Callable, Dict, Optional, Sequence, List
-import gym
+import gymnasium as gym
 import torch.nn.functional as F
-from gym import utils
 from utils import mlp
 import copy
 from typing import Tuple, Optional, Union
@@ -38,15 +37,25 @@ class ReplayBuffer(object):
         return self.capacity if self.full else self.idx
 
     def add(self, obs, action, reward, next_obs, done):
-        idxs = np.arange(self.idx, self.idx + obs.shape[0]) % self.capacity
+        obs = np.asarray(obs, dtype=np.float32).reshape(-1, self.obses.shape[1])
+        action = np.asarray(action, dtype=np.float32).reshape(-1, self.actions.shape[1])
+        reward = np.asarray(reward, dtype=np.float32).reshape(-1, 1)
+        next_obs = np.asarray(next_obs, dtype=np.float32).reshape(-1, self.next_obses.shape[1])
+        done = np.asarray(done, dtype=np.float32).reshape(-1, 1)
+
+        num_samples = obs.shape[0]
+        if not (action.shape[0] == reward.shape[0] == next_obs.shape[0] == done.shape[0] == num_samples):
+            raise ValueError("ReplayBuffer.add received inputs with different batch sizes")
+
+        idxs = np.arange(self.idx, self.idx + num_samples) % self.capacity
         self.obses[idxs] = copy.deepcopy(obs)
         self.actions[idxs] = copy.deepcopy(action)
         self.rewards[idxs] = copy.deepcopy(reward)
         self.next_obses[idxs] = copy.deepcopy(next_obs)
         self.not_dones[idxs] = 1.0 - copy.deepcopy(done)
 
-        self.full = self.full or (self.idx + obs.shape[0] >= self.capacity)
-        self.idx = (self.idx + obs.shape[0]) % self.capacity
+        self.full = self.full or (self.idx + num_samples >= self.capacity)
+        self.idx = (self.idx + num_samples) % self.capacity
 
     def sample(self, batch_size):
         idxs = np.random.randint(0,
@@ -79,12 +88,12 @@ def compute_losses(policy, qf, target_qf, obs_t, actions_t, rewards_t, next_obs_
 
     # Policy loss: 
     # Hint: Step 1: Get (differentiable) action samples a_sampled_t from the policy using policy.forward
-    # Hint: Step 2: Compute the Q values as qf(obs_t, a_sampled_t)
+    # Hint: Step 2: Compute the Q values as qf(torch.cat([obs_t, a_sampled_t], dim=-1))
     # Hint: Step 3: Policy loss is the mean over negative Q values
 
     # QF loss: 
-    # Hint: Step 1: Compute q predictions using obs_t, actions_t
-    # Hint: Step 2: Compute q targets using reward + target_qf for next_obs_t and new actions sampled from the policy
+    # Hint: Step 1: Compute q predictions using qf(torch.cat([obs_t, actions_t], dim=-1))
+    # Hint: Step 2: Compute q targets using reward + target_qf(torch.cat([next_obs_t, next_action_t], dim=-1))
     # Hint: Step 3: Compute Bellman error as mean squared error between q_predictions and q_targets
 
     # TODO END
